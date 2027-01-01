@@ -39,21 +39,26 @@ body {
 /* ==========================================
    3. NAVIGATION BAR
 ========================================== */
-
 nav {
-  height: 72px;
+  position: sticky;
+  top: 0;
+  z-index: 999;
+
+  min-height: 72px;
   padding: 0 32px;
 
   display: flex;
   align-items: center;
 
-  background: rgba(17, 24, 25, 0.85);
+  background: rgba(11, 15, 16, 0.88);
   border-bottom: 1px solid var(--border);
 
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 nav h1 {
+  flex: 0 0 auto;
   color: var(--accent);
   font-size: 26px;
   letter-spacing: -1px;
@@ -65,16 +70,21 @@ nav h1 {
   gap: 28px;
 
   margin-left: 60px;
+  white-space: nowrap;
 }
 
 .nav-links a {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+
+  min-height: 38px;
 
   color: var(--text-secondary);
   text-decoration: none;
 
   font-size: 14px;
+  white-space: nowrap;
 
   transition: color 0.2s ease;
 }
@@ -86,7 +96,57 @@ nav h1 {
 .nav-links svg {
   width: 19px;
   height: 19px;
+  flex-shrink: 0;
 }
+
+/* Language toggle */
+
+.language-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 0 0 auto;
+
+  min-width: 44px;
+  height: 36px;
+
+  padding: 0 12px;
+
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+
+  border: 1px solid var(--border);
+  border-radius: 9px;
+
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+
+  white-space: nowrap;
+  line-height: 1;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.language-toggle:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-hover);
+  color: var(--accent-hover);
+}
+
+.language-toggle:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 3px;
+}
+
+/* Search */
 
 .search-box {
   margin-left: auto;
@@ -94,6 +154,8 @@ nav h1 {
   display: flex;
   align-items: center;
   gap: 8px;
+
+  flex: 0 0 220px;
 
   width: 220px;
   height: 38px;
@@ -110,10 +172,12 @@ nav h1 {
   height: 16px;
 
   color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
 .search-box input {
   width: 100%;
+  min-width: 0;
 
   background: transparent;
   border: none;
@@ -121,6 +185,7 @@ nav h1 {
 
   color: var(--text-primary);
   font-size: 13px;
+  font-family: inherit;
 }
 
 .search-box input::placeholder {
@@ -170,8 +235,6 @@ main h2 {
   border: 1px solid var(--border);
 }
 
-/* Full background anime artwork */
-
 .featured-image {
   position: absolute;
   inset: 0;
@@ -184,8 +247,6 @@ main h2 {
 
   z-index: 0;
 }
-
-/* Cinematic dark gradient */
 
 .featured-overlay {
   position: absolute;
@@ -204,11 +265,8 @@ main h2 {
   z-index: 1;
 }
 
-/* Featured information */
-
 .featured-content {
   position: relative;
-
   z-index: 2;
 
   width: 55%;
@@ -218,8 +276,6 @@ main h2 {
   flex-direction: column;
   align-items: flex-start;
 }
-
-/* Small featured label */
 
 .featured-label {
   color: var(--accent-hover);
@@ -233,8 +289,6 @@ main h2 {
   margin-bottom: 18px;
 }
 
-/* Featured heading */
-
 .featured h2 {
   color: var(--text-secondary);
 
@@ -247,8 +301,6 @@ main h2 {
   margin-bottom: 12px;
 }
 
-/* Anime title */
-
 .featured h3 {
   color: #ffffff;
 
@@ -260,8 +312,6 @@ main h2 {
 
   margin-bottom: 20px;
 }
-
-/* Anime description */
 
 .featured p {
   max-width: 560px;
@@ -279,8 +329,6 @@ main h2 {
 
   overflow: hidden;
 }
-
-/* Rating, episodes and genres */
 
 .featured-meta {
   display: flex;
@@ -320,8 +368,6 @@ main h2 {
 
   backdrop-filter: blur(8px);
 }
-
-/* Featured actions */
 
 .featured-actions {
   display: flex;
@@ -364,8 +410,6 @@ main h2 {
   height: 17px;
 }
 
-/* Featured responsive design */
-
 @media (max-width: 900px) {
   .featured {
     min-height: 500px;
@@ -384,9 +428,7 @@ main h2 {
 @media (max-width: 650px) {
   .featured {
     min-height: 540px;
-
     align-items: flex-end;
-
     padding: 28px 22px;
   }
 
@@ -442,9 +484,7 @@ main h2 {
 
 .content-grid {
   display: grid;
-
   grid-template-columns: repeat(3, minmax(0, 230px));
-
   gap: 20px;
 }
 
@@ -471,11 +511,9 @@ main h2 {
   aspect-ratio: 2 / 3;
 
   display: block;
-
   padding: 0;
 
   overflow: hidden;
-
   background: var(--bg-secondary);
 }
 
@@ -592,8 +630,6 @@ main h2 {
   }
 }
 
-/* Close button */
-
 .close-explore {
   position: absolute;
   top: 18px;
@@ -627,15 +663,11 @@ main h2 {
   height: 18px;
 }
 
-/* Explore content layout */
-
 .explore-layout {
   display: grid;
-
   grid-template-columns: 190px minmax(0, 1fr);
 
   gap: 28px;
-
   align-items: start;
 }
 
@@ -644,7 +676,6 @@ main h2 {
   aspect-ratio: 2 / 3;
 
   object-fit: cover;
-
   border-radius: 12px;
 }
 
@@ -670,22 +701,74 @@ main h2 {
 
 .explore-description {
   max-width: 580px;
-
   margin-top: 16px;
 
   color: var(--text-secondary);
-
   line-height: 1.7;
+
+  max-height: calc(1.7em * 5);
+  overflow: hidden;
+
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
 }
 
-/* Explore metadata */
+.explore-description.expanded {
+  display: block;
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 8px;
+
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+.explore-description.expanded::-webkit-scrollbar {
+  width: 5px;
+}
+
+.explore-description.expanded::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+}
+
+.explore-description.expanded::-webkit-scrollbar-thumb {
+  background: rgba(0, 122, 204, 0.65);
+  border-radius: 10px;
+}
+
+.explore-read-more {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 0;
+
+  background: transparent;
+  border: none;
+
+  color: var(--accent-hover);
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.explore-read-more:hover {
+  color: var(--text-primary);
+}
+
+.explore-read-more[hidden] {
+  display: none;
+}
 
 .explore-meta {
   display: flex;
   gap: 12px;
 
   margin-top: 24px;
-
   flex-wrap: wrap;
 }
 
@@ -693,11 +776,9 @@ main h2 {
   padding: 7px 11px;
 
   background: var(--accent-soft);
-
   border-radius: 7px;
 
   color: var(--text-primary);
-
   font-size: 13px;
 }
 
@@ -711,18 +792,14 @@ main h2 {
   padding: 7px 12px;
 
   background: var(--accent-soft);
-
   border-radius: 7px;
 
   font-size: 12px;
 }
 
-/* Explore actions */
-
 .explore-actions {
   display: flex;
   gap: 12px;
-
   margin-top: 32px;
 }
 
@@ -740,7 +817,6 @@ main h2 {
 
 .primary-action {
   border: none;
-
   background: var(--accent);
   color: white;
 }
@@ -765,6 +841,7 @@ main h2 {
   width: 16px;
   height: 16px;
 }
+
 /* ==========================================
    8. WATCHLIST
 ========================================== */
@@ -784,9 +861,7 @@ main h2 {
 
 .empty-watchlist {
   display: none;
-
   color: var(--text-secondary);
-
   margin-top: 30px;
 }
 
@@ -861,7 +936,6 @@ main h2 {
   visibility: hidden;
 
   transform: translate(-50%, 20px);
-
   transition: 0.25s ease;
 
   z-index: 2000;
@@ -870,7 +944,6 @@ main h2 {
 .toast.active {
   opacity: 1;
   visibility: visible;
-
   transform: translate(-50%, 0);
 }
 
@@ -892,9 +965,7 @@ main h2 {
 
 .section-status {
   color: var(--text-secondary);
-
   font-size: 14px;
-
   margin-top: 16px;
 }
 
@@ -911,10 +982,8 @@ main h2 {
 }
 
 /* ==========================================
-   13. RESPONSIVE DESIGN
+   13. TABLET RESPONSIVE DESIGN
 ========================================== */
-
-/* Tablets */
 
 @media (max-width: 900px) {
   main {
@@ -938,9 +1007,21 @@ main h2 {
   .content-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .nav-links {
+    gap: 18px;
+    margin-left: 32px;
+  }
+
+  .search-box {
+    flex-basis: 180px;
+    width: 180px;
+  }
 }
 
-/* Mobile */
+/* ==========================================
+   14. MOBILE RESPONSIVE DESIGN
+========================================== */
 
 @media (max-width: 650px) {
   nav {
@@ -953,12 +1034,48 @@ main h2 {
     gap: 16px;
   }
 
+  nav h1 {
+    font-size: 23px;
+  }
+
   .nav-links {
-    margin-left: auto;
-    gap: 16px;
+    order: 2;
+
+    width: 100%;
+    margin-left: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+
+    overflow-x: auto;
+    padding: 2px 0 6px;
+
+    scrollbar-width: none;
+  }
+
+  .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-links a {
+    min-height: 34px;
+    font-size: 12px;
+  }
+
+  .language-toggle {
+    height: 34px;
+    min-width: 40px;
+    padding: 0 10px;
+    font-size: 11px;
   }
 
   .search-box {
+    order: 3;
+
+    flex: 1 1 100%;
     width: 100%;
     margin-left: 0;
   }
@@ -972,7 +1089,6 @@ main h2 {
     align-items: center;
 
     text-align: center;
-
     gap: 24px;
 
     padding: 28px 22px;
@@ -1003,7 +1119,6 @@ main h2 {
   .explore-panel {
     max-height: 90vh;
     overflow-y: auto;
-
     padding: 36px 22px;
   }
 
@@ -1019,17 +1134,28 @@ main h2 {
   .explore-description {
     font-size: 13px;
   }
+
+  .explore-description.expanded {
+    max-height: 150px;
+  }
 }
 
-/* Small mobile screens */
+/* ==========================================
+   15. SMALL MOBILE SCREENS
+========================================== */
 
 @media (max-width: 420px) {
   .nav-links {
-    gap: 12px;
+    gap: 10px;
   }
 
   .nav-links a {
-    font-size: 12px;
+    font-size: 11px;
+  }
+
+  .language-toggle {
+    min-width: 38px;
+    padding: 0 8px;
   }
 
   .featured-image {
@@ -1056,14 +1182,12 @@ main h2 {
 }
 
 /* ==========================================
-   14. FOR YOU ANIME CAROUSEL
+   16. FOR YOU ANIME CAROUSEL
 ========================================== */
 
 .for-you-section {
   position: relative;
 }
-
-/* Carousel heading */
 
 .carousel-heading {
   display: flex;
@@ -1081,8 +1205,6 @@ main h2 {
   color: var(--text-secondary);
   font-size: 13px;
 }
-
-/* Navigation arrows */
 
 .carousel-controls {
   display: flex;
@@ -1105,14 +1227,12 @@ main h2 {
   border-radius: 50%;
 
   cursor: pointer;
-
   transition: 0.2s ease;
 }
 
 .carousel-arrow:hover {
   background: var(--accent);
   border-color: var(--accent);
-
   transform: translateY(-2px);
 }
 
@@ -1126,8 +1246,6 @@ main h2 {
   width: 19px;
   height: 19px;
 }
-
-/* Horizontal scrolling track */
 
 .carousel-track {
   display: flex;
@@ -1148,25 +1266,29 @@ main h2 {
   display: none;
 }
 
-/* Individual anime cards */
-
 .carousel-track .content-card {
   flex: 0 0 210px;
-
   min-width: 0;
 
   scroll-snap-align: start;
-}
 
-/* Consistent poster dimensions */
+  cursor: pointer;
+
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+
+  border: 1px solid transparent;
+}
 
 .carousel-track .poster {
   width: 100%;
   aspect-ratio: 2 / 3;
 
   height: auto;
-
   overflow: hidden;
+  border-radius: inherit;
 }
 
 .carousel-track .poster img {
@@ -1175,14 +1297,20 @@ main h2 {
 
   object-fit: cover;
 
-  transition: transform 0.35s ease;
+  transition: transform 0.3s ease;
+}
+
+.carousel-track .content-card:hover {
+  transform: translateY(-7px);
+
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+
+  border-color: var(--accent);
 }
 
 .carousel-track .content-card:hover .poster img {
-  transform: scale(1.05);
+  transform: scale(1.025);
 }
-
-/* Card title */
 
 .carousel-track .card-info h3 {
   font-size: 14px;
@@ -1191,9 +1319,13 @@ main h2 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+
+  transition: color 0.25s ease;
 }
 
-/* Mobile adjustments */
+.carousel-track .content-card:hover .card-info h3 {
+  color: var(--accent);
+}
 
 @media (max-width: 650px) {
   .carousel-track {
@@ -1210,60 +1342,6 @@ main h2 {
   }
 }
 
-/* ==========================================
-   15. PREMIUM ANIME CARD HOVER EFFECTS
-========================================== */
-
-/* Smooth card interaction */
-
-.carousel-track .content-card {
-  cursor: pointer;
-
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease,
-    border-color 0.3s ease;
-
-  border: 1px solid transparent;
-}
-
-/* Lift the card slightly */
-
-.carousel-track .content-card:hover {
-  transform: translateY(-7px);
-
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-
-  border-color: var(--accent);
-}
-
-/* Smooth poster zoom */
-
-.carousel-track .poster {
-  overflow: hidden;
-  border-radius: inherit;
-}
-
-.carousel-track .poster img {
-  transition: transform 0.3s ease;
-}
-
-.carousel-track .content-card:hover .poster img {
-  transform: scale(1.025);
-}
-
-/* Smooth title color transition */
-
-.carousel-track .card-info h3 {
-  transition: color 0.25s ease;
-}
-
-.carousel-track .content-card:hover .card-info h3 {
-  color: var(--accent);
-}
-
-/* Respect reduced-motion preferences */
-
 @media (prefers-reduced-motion: reduce) {
   .carousel-track .content-card,
   .carousel-track .poster img,
@@ -1278,86 +1356,7 @@ main h2 {
 }
 
 /* ==========================================
-   16. EXPLORE DESCRIPTION
-========================================== */
-
-/* Keep descriptions compact until expanded */
-
-.explore-description {
-  max-height: calc(1.7em * 5);
-  overflow: hidden;
-  line-height: 1.7;
-
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  line-clamp: 5;
-}
-
-/* Expanded descriptions scroll independently */
-
-.explore-description.expanded {
-  display: block;
-  max-height: 180px;
-  overflow-y: auto;
-  padding-right: 8px;
-
-  -webkit-line-clamp: unset;
-  line-clamp: unset;
-}
-
-/* Subtle scrollbar styling */
-
-.explore-description.expanded::-webkit-scrollbar {
-  width: 5px;
-}
-
-.explore-description.expanded::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 10px;
-}
-
-.explore-description.expanded::-webkit-scrollbar-thumb {
-  background: rgba(0, 122, 204, 0.65);
-  border-radius: 10px;
-}
-
-/* Read more / Show less control */
-
-.explore-read-more {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 0;
-
-  background: transparent;
-  border: none;
-
-  color: var(--accent-hover);
-
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-
-  cursor: pointer;
-}
-
-.explore-read-more:hover {
-  color: var(--text-primary);
-}
-
-.explore-read-more[hidden] {
-  display: none;
-}
-
-/* Mobile expanded description */
-
-@media (max-width: 650px) {
-  .explore-description.expanded {
-    max-height: 150px;
-  }
-}
-/* ==========================================
-   WATCHLIST STATUS SELECTOR
+   17. WATCHLIST STATUS SELECTOR
 ========================================== */
 
 .watch-status-label {
@@ -1400,7 +1399,7 @@ main h2 {
 }
 
 /* ==========================================
-   EPISODE PROGRESS TRACKING
+   18. EPISODE PROGRESS TRACKING
 ========================================== */
 
 .episode-progress {
@@ -1486,14 +1485,14 @@ main h2 {
   cursor: not-allowed;
 }
 
-
 /* ==========================================
-   WATCHLIST STATISTICS
+   19. WATCHLIST STATISTICS
 ========================================== */
 
 .watchlist-stats {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+
   gap: 14px;
   margin-top: 24px;
 }
@@ -1502,9 +1501,12 @@ main h2 {
   display: flex;
   flex-direction: column;
   gap: 10px;
+
   min-width: 0;
   padding: 18px;
+
   background: var(--bg-card);
+
   border: 1px solid var(--border);
   border-radius: 12px;
 }
@@ -1517,9 +1519,11 @@ main h2 {
 
 .watchlist-stat-card strong {
   color: var(--text-primary);
+
   font-size: 26px;
   font-weight: 700;
   line-height: 1;
+
   font-variant-numeric: tabular-nums;
 }
 
@@ -1545,7 +1549,7 @@ main h2 {
 }
 
 /* ==========================================
-   WATCHLIST FILTERS
+   20. WATCHLIST FILTERS
 ========================================== */
 
 .watchlist-filters {
@@ -1585,7 +1589,7 @@ main h2 {
 }
 
 /* ==========================================
-   CONTINUE WATCHING
+   21. CONTINUE WATCHING
 ========================================== */
 
 .continue-section .content-card {
@@ -1618,7 +1622,7 @@ main h2 {
 }
 
 /* ==========================================
-   TODAY'S PICK
+   22. TODAY'S PICK
 ========================================== */
 
 .today-pick-section {
@@ -1628,6 +1632,7 @@ main h2 {
 .today-pick-subtitle {
   color: var(--text-secondary);
   font-size: 13px;
+
   margin-top: -10px;
   margin-bottom: 20px;
 }
@@ -1635,6 +1640,7 @@ main h2 {
 .today-pick-card {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
+
   gap: 30px;
   align-items: center;
 
@@ -1656,16 +1662,20 @@ main h2 {
 .today-pick-image-wrap {
   width: 100%;
   aspect-ratio: 2 / 3;
+
   overflow: hidden;
   border-radius: 12px;
+
   background: var(--bg-secondary);
 }
 
 .today-pick-image-wrap img {
   width: 100%;
   height: 100%;
+
   display: block;
   object-fit: cover;
+
   transition: transform 0.3s ease;
 }
 
@@ -1679,6 +1689,7 @@ main h2 {
 
 .today-pick-label {
   color: var(--accent-hover);
+
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 2px;
@@ -1686,24 +1697,28 @@ main h2 {
 
 .today-pick-content h3 {
   margin: 14px 0;
+
   font-size: clamp(24px, 3vw, 36px);
   letter-spacing: -0.8px;
 }
 
 .today-pick-content > p {
   color: var(--text-secondary);
+
   font-size: 13px;
   line-height: 1.7;
 
   display: -webkit-box;
   -webkit-line-clamp: 5;
   -webkit-box-orient: vertical;
+
   overflow: hidden;
 }
 
 .today-pick-meta {
   display: flex;
   flex-wrap: wrap;
+
   gap: 18px;
   margin-top: 18px;
 
@@ -1714,16 +1729,19 @@ main h2 {
 .today-pick-genres {
   display: flex;
   flex-wrap: wrap;
+
   gap: 8px;
   margin-top: 16px;
 }
 
 .today-pick-genres span {
   padding: 6px 10px;
+
   border-radius: 20px;
 
   background: var(--accent-soft);
   color: var(--text-primary);
+
   font-size: 11px;
 }
 
@@ -1737,12 +1755,14 @@ main h2 {
 
   background: var(--accent);
   color: white;
+
   border: none;
   border-radius: 8px;
 
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
+
   cursor: pointer;
 
   transition: 0.2s ease;
@@ -1757,8 +1777,6 @@ main h2 {
   width: 16px;
   height: 16px;
 }
-
-/* Mobile layout */
 
 @media (max-width: 650px) {
   .today-pick-card {
@@ -1778,23 +1796,23 @@ main h2 {
 }
 
 /* ==========================================
-   WATCHLIST - FULL WIDTH RESPONSIVE GRID
+   23. WATCHLIST - FULL WIDTH RESPONSIVE GRID
 ========================================== */
 
 #watchlist-container {
   display: grid;
+
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+
   gap: 20px;
   width: 100%;
 }
 
-/* Keep cards from becoming excessively wide */
 #watchlist-container .content-card {
   width: 100%;
   max-width: 280px;
 }
 
-/* Responsive adjustments */
 @media (max-width: 650px) {
   #watchlist-container {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1810,4 +1828,51 @@ main h2 {
   #watchlist-container {
     grid-template-columns: 1fr;
   }
+}
+
+/* ==========================================
+   PREMIUM SECTION TYPOGRAPHY
+========================================== */
+
+.for-you-section .carousel-heading h2 {
+  font-family: "Inter", sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.9px;
+  line-height: 1.25;
+
+  color: #f5f7f7;
+
+  margin-bottom: 6px;
+}
+
+.for-you-section .carousel-heading p {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.1px;
+  line-height: 1.5;
+
+  color: #849294;
+}
+
+/* Empty/loading recommendation message */
+
+#for-you-status {
+  margin-top: 22px;
+
+  color: #778587;
+
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.05px;
+  line-height: 1.6;
+}
+
+/* Other section headings */
+
+main section > h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+  color: #f5f7f7;
 }
