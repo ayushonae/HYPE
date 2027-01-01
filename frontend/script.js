@@ -149,164 +149,286 @@ localStorage.setItem("hype-watchlist", JSON.stringify(watchlist));
 let currentWatchlistFilter = "All";
 
 // ==========================================
-// 2. ANILIST GRAPHQL QUERY
+// 2. SMART FOR YOU RECOMMENDATIONS
 // ==========================================
 
-// Randomly select a page between 1 and 50.
-const randomPage = Math.floor(Math.random() * 50) + 1;
+// HYPE uses an 80/20 mix:
+// 80% recommendations that match genres in your Watchlist.
+// 20% recommendations from genres you haven't saved yet.
 
-const query = `
-    query {
-        Page(page: ${randomPage}, perPage: 12) {
-            media(type: ANIME, sort: POPULARITY_DESC) {
-                id
-                title {
-                    romaji
-                }
-                coverImage {
-                    large
-                }
-                description
-                episodes
-                averageScore
-                genres
-            }
-        }
+const RECOMMENDATION_COUNT = 10;
+const FAMILIAR_RATIO = 0.8;
+
+function getPreferredGenres() {
+  const genreCounts = {};
+
+  watchlist.forEach((anime) => {
+    (anime.genres || []).forEach((genre) => {
+      genreCounts[genre] = (genreCounts[genre] || 0) + 1;
+    });
+  });
+
+  return genreCounts;
+}
+
+function openAnimeExplore(item) {
+  selectedAnime = {
+    id: item.id,
+    title: item.title.romaji,
+    image: item.coverImage.large,
+    rating: item.averageScore,
+    episodes: item.episodes,
+    genres: item.genres || [],
+  };
+
+  exploreImage.src = item.coverImage.large;
+  exploreImage.alt = item.title.romaji;
+  exploreTitle.textContent = item.title.romaji;
+  setExploreDescription(item.description);
+
+  exploreRating.textContent = `⭐ ${
+    item.averageScore ? (item.averageScore / 10).toFixed(1) : "N/A"
+  }`;
+
+  exploreEpisodes.textContent = item.episodes ?? "Episodes TBA";
+  exploreGenres.innerHTML = "";
+
+  (item.genres || []).forEach((genre) => {
+    const genreTag = document.createElement("span");
+    genreTag.textContent = genre;
+    exploreGenres.appendChild(genreTag);
+  });
+
+  const alreadyAdded = watchlist.some((anime) => anime.id === selectedAnime.id);
+
+  addToWatchlistButton.textContent = alreadyAdded
+    ? "Remove from Watchlist"
+    : "Add to Watchlist";
+
+  addToWatchlistButton.disabled = false;
+  exploreOverlay.classList.add("active");
+}
+
+function createForYouCard(item, recommendationType) {
+  const card = document.createElement("article");
+  card.classList.add("content-card");
+  const labels = {
+    familiar: "FOR YOUR TASTE",
+    explore: "DISCOVER SOMETHING NEW",
+    popular: "POPULAR PICK",
+  };
+
+  const typeLabel = labels[recommendationType] || "RECOMMENDED";
+
+  card.innerHTML = `
+    <div class="poster">
+      <img src="${item.coverImage.large}" alt="${item.title.romaji}">
+    </div>
+
+    <div class="card-info">
+      <h3>${item.title.romaji}</h3>
+
+      <p class="recommendation-label">${typeLabel}</p>
+
+      <div class="anime-meta">
+        <span>
+          ⭐ ${item.averageScore ? (item.averageScore / 10).toFixed(1) : "N/A"}
+        </span>
+        <span>${item.episodes ?? "Episodes TBA"} Episodes</span>
+      </div>
+    </div>
+  `;
+
+  card.addEventListener("click", () => openAnimeExplore(item));
+  container.appendChild(card);
+}
+
+function buildRecommendations(animeList) {
+  const preferredGenres = getPreferredGenres();
+
+  const savedAnimeIds = new Set(watchlist.map((anime) => anime.id));
+
+  // Exclude anime already present in the Watchlist.
+  const candidates = animeList.filter((item) => !savedAnimeIds.has(item.id));
+
+  // Calculate genre matching scores.
+  const scoredCandidates = candidates.map((item) => {
+    const matchingGenres = (item.genres || []).filter(
+      (genre) => preferredGenres[genre],
+    );
+
+    const genreScore = matchingGenres.reduce(
+      (total, genre) => total + preferredGenres[genre],
+      0,
+    );
+
+    return {
+      item,
+      matchingGenres,
+      genreScore,
+      matchCount: matchingGenres.length,
+      ratingScore: item.averageScore || 0,
+    };
+  });
+
+  const hasPreferences = Object.keys(preferredGenres).length > 0;
+
+  container.innerHTML = "";
+
+  // No Watchlist preferences yet: show popular anime.
+  if (!hasPreferences) {
+    const popularPicks = [...scoredCandidates]
+      .sort((a, b) => b.ratingScore - a.ratingScore)
+      .slice(0, RECOMMENDATION_COUNT);
+
+    popularPicks.forEach((candidate) => {
+      createForYouCard(candidate.item, "popular");
+    });
+
+    forYouStatus.textContent =
+      "Add anime to your Watchlist and HYPE will learn what you like.";
+
+    forYouStatus.style.display = popularPicks.length ? "block" : "none";
+
+    updateCarouselButtons();
+    return;
+  }
+
+  // Familiar anime: strongest genre matches first.
+  const familiar = [...scoredCandidates].sort(
+    (a, b) =>
+      b.genreScore - a.genreScore ||
+      b.matchCount - a.matchCount ||
+      b.ratingScore - a.ratingScore,
+  );
+
+  // Exploration anime: weakest genre matches first.
+  const exploratory = [...scoredCandidates].sort(
+    (a, b) =>
+      a.genreScore - b.genreScore ||
+      a.matchCount - b.matchCount ||
+      b.ratingScore - a.ratingScore,
+  );
+
+  const familiarCount = Math.round(RECOMMENDATION_COUNT * FAMILIAR_RATIO);
+
+  const explorationCount = RECOMMENDATION_COUNT - familiarCount;
+
+  // Select the strongest familiar recommendations.
+  const selectedFamiliar = familiar.slice(
+    0,
+    Math.min(familiarCount, candidates.length),
+  );
+
+  // Prevent the same anime from appearing twice.
+  const selectedIds = new Set(
+    selectedFamiliar.map((candidate) => candidate.item.id),
+  );
+
+  // Select the weakest matching candidates for exploration.
+  const selectedExploratory = exploratory
+    .filter((candidate) => !selectedIds.has(candidate.item.id))
+    .slice(0, explorationCount);
+
+  // Build the final list.
+  const finalRecommendations = [
+    ...selectedFamiliar.map((candidate) => ({
+      ...candidate,
+      type: "familiar",
+    })),
+
+    ...selectedExploratory.map((candidate) => ({
+      ...candidate,
+      type: "explore",
+    })),
+  ];
+
+  // Interleave the two categories.
+  const familiarPicks = finalRecommendations.filter(
+    (candidate) => candidate.type === "familiar",
+  );
+
+  const explorationPicks = finalRecommendations.filter(
+    (candidate) => candidate.type === "explore",
+  );
+
+  let familiarIndex = 0;
+  let explorationIndex = 0;
+
+  while (
+    familiarIndex < familiarPicks.length ||
+    explorationIndex < explorationPicks.length
+  ) {
+    if (familiarIndex < familiarPicks.length) {
+      createForYouCard(familiarPicks[familiarIndex++].item, "familiar");
     }
-`;
 
-// ==========================================
-// 3. FETCH ANIME DATA FROM ANILIST
-// ==========================================
+    if (explorationIndex < explorationPicks.length) {
+      createForYouCard(explorationPicks[explorationIndex++].item, "explore");
+    }
+  }
+
+  forYouStatus.style.display = finalRecommendations.length ? "none" : "block";
+
+  if (finalRecommendations.length === 0) {
+    forYouStatus.textContent = "No new recommendations found. Try again later.";
+  }
+
+  updateCarouselButtons();
+
+  console.log("HYPE Recommendation Breakdown:", {
+    familiar: familiarPicks.length,
+    exploration: explorationPicks.length,
+    total: finalRecommendations.length,
+  });
+}
+
+// Fetch a larger pool so the recommendation logic has enough options.
+const recommendationQuery = `
+  query {
+    Page(page: 1, perPage: 50) {
+      media(type: ANIME, sort: POPULARITY_DESC) {
+        id
+        title {
+          romaji
+        }
+        coverImage {
+          large
+        }
+        description
+        episodes
+        averageScore
+        genres
+      }
+    }
+  }
+`;
 
 fetch("https://graphql.anilist.co", {
   method: "POST",
-
   headers: {
     "Content-Type": "application/json",
   },
-
-  body: JSON.stringify({
-    query: query,
-  }),
+  body: JSON.stringify({ query: recommendationQuery }),
 })
   .then((response) => {
     if (!response.ok) {
       throw new Error(`HTTP Error: ${response.status}`);
     }
-
     return response.json();
   })
-
   .then((data) => {
-    // Check whether AniList returned GraphQL errors.
     if (data.errors) {
       throw new Error(data.errors[0].message);
     }
 
-    const animeList = data.data.Page.media;
-
-    // Hide loading message after successful response.
-    forYouStatus.style.display = "none";
-
-    // ==========================================
-    // 4. CREATE ANIME CARDS
-    // ==========================================
-
-    animeList.forEach((item) => {
-      const card = document.createElement("article");
-
-      card.classList.add("content-card");
-
-      card.innerHTML = `
-            <div class="poster">
-                <img
-                    src="${item.coverImage.large}"
-                    alt="${item.title.romaji}"
-                >
-            </div>
-
-            <div class="card-info">
-                <h3>${item.title.romaji}</h3>
-
-                <div class="anime-meta">
-                    <span>
-                        ⭐ ${
-                          item.averageScore
-                            ? (item.averageScore / 10).toFixed(1)
-                            : "N/A"
-                        }
-                    </span>
-
-                    <span>
-                        ${item.episodes ?? "Episodes TBA"} Episodes
-                    </span>
-                </div>
-            </div>
-        `;
-
-      // ==========================================
-      // 5. OPEN EXPLORE PANEL WHEN CARD IS CLICKED
-      // ==========================================
-
-      card.addEventListener("click", () => {
-        selectedAnime = {
-          id: item.id,
-          title: item.title.romaji,
-          image: item.coverImage.large,
-          rating: item.averageScore,
-          episodes: item.episodes,
-          genres: item.genres,
-        };
-
-        exploreImage.src = item.coverImage.large;
-        exploreImage.alt = item.title.romaji;
-
-        exploreTitle.textContent = item.title.romaji;
-
-        setExploreDescription(item.description);
-
-        exploreRating.textContent = `⭐ ${
-          item.averageScore ? (item.averageScore / 10).toFixed(1) : "N/A"
-        }`;
-
-        exploreEpisodes.textContent = item.episodes ?? "Episodes TBA";
-
-        exploreGenres.innerHTML = "";
-
-        item.genres.forEach((genre) => {
-          const genreTag = document.createElement("span");
-
-          genreTag.textContent = genre;
-
-          exploreGenres.appendChild(genreTag);
-        });
-
-        const alreadyAdded = watchlist.some(
-          (anime) => anime.id === selectedAnime.id,
-        );
-
-        addToWatchlistButton.textContent = alreadyAdded
-          ? "Remove from Watchlist"
-          : "Add to Watchlist";
-
-        addToWatchlistButton.disabled = false;
-
-        exploreOverlay.classList.add("active");
-      });
-
-      // Add completed card to For You section.
-      container.appendChild(card);
-    });
-
-    updateCarouselButtons();
+    buildRecommendations(data.data.Page.media || []);
   })
-
   .catch((error) => {
-    console.error("AniList API Error:", error);
-
+    console.error("For You Recommendations Error:", error);
     forYouStatus.textContent =
       "Couldn't load recommendations. Please try again.";
+    forYouStatus.style.display = "block";
   });
 
 // ==========================================
