@@ -152,10 +152,6 @@ let currentWatchlistFilter = "All";
 // 2. SMART FOR YOU RECOMMENDATIONS
 // ==========================================
 
-// HYPE uses an 80/20 mix:
-// 80% recommendations that match genres in your Watchlist.
-// 20% recommendations from genres you haven't saved yet.
-
 const RECOMMENDATION_COUNT = 10;
 const FAMILIAR_RATIO = 0.8;
 
@@ -212,6 +208,7 @@ function openAnimeExplore(item) {
 function createForYouCard(item, recommendationType) {
   const card = document.createElement("article");
   card.classList.add("content-card");
+
   const labels = {
     familiar: "FOR YOUR TASTE",
     explore: "DISCOVER SOMETHING NEW",
@@ -248,10 +245,8 @@ function buildRecommendations(animeList) {
 
   const savedAnimeIds = new Set(watchlist.map((anime) => anime.id));
 
-  // Exclude anime already present in the Watchlist.
   const candidates = animeList.filter((item) => !savedAnimeIds.has(item.id));
 
-  // Calculate genre matching scores.
   const scoredCandidates = candidates.map((item) => {
     const matchingGenres = (item.genres || []).filter(
       (genre) => preferredGenres[genre],
@@ -275,7 +270,6 @@ function buildRecommendations(animeList) {
 
   container.innerHTML = "";
 
-  // No Watchlist preferences yet: show popular anime.
   if (!hasPreferences) {
     const popularPicks = [...scoredCandidates]
       .sort((a, b) => b.ratingScore - a.ratingScore)
@@ -294,7 +288,6 @@ function buildRecommendations(animeList) {
     return;
   }
 
-  // Familiar anime: strongest genre matches first.
   const familiar = [...scoredCandidates].sort(
     (a, b) =>
       b.genreScore - a.genreScore ||
@@ -302,7 +295,6 @@ function buildRecommendations(animeList) {
       b.ratingScore - a.ratingScore,
   );
 
-  // Exploration anime: weakest genre matches first.
   const exploratory = [...scoredCandidates].sort(
     (a, b) =>
       a.genreScore - b.genreScore ||
@@ -311,26 +303,21 @@ function buildRecommendations(animeList) {
   );
 
   const familiarCount = Math.round(RECOMMENDATION_COUNT * FAMILIAR_RATIO);
-
   const explorationCount = RECOMMENDATION_COUNT - familiarCount;
 
-  // Select the strongest familiar recommendations.
   const selectedFamiliar = familiar.slice(
     0,
     Math.min(familiarCount, candidates.length),
   );
 
-  // Prevent the same anime from appearing twice.
   const selectedIds = new Set(
     selectedFamiliar.map((candidate) => candidate.item.id),
   );
 
-  // Select the weakest matching candidates for exploration.
   const selectedExploratory = exploratory
     .filter((candidate) => !selectedIds.has(candidate.item.id))
     .slice(0, explorationCount);
 
-  // Build the final list.
   const finalRecommendations = [
     ...selectedFamiliar.map((candidate) => ({
       ...candidate,
@@ -343,7 +330,6 @@ function buildRecommendations(animeList) {
     })),
   ];
 
-  // Interleave the two categories.
   const familiarPicks = finalRecommendations.filter(
     (candidate) => candidate.type === "familiar",
   );
@@ -415,6 +401,7 @@ fetch("https://graphql.anilist.co", {
     if (!response.ok) {
       throw new Error(`HTTP Error: ${response.status}`);
     }
+
     return response.json();
   })
   .then((data) => {
@@ -430,7 +417,6 @@ fetch("https://graphql.anilist.co", {
       "Couldn't load recommendations. Please try again.";
     forYouStatus.style.display = "block";
   });
-
 // ==========================================
 // 6. TEMPORARY FEATURED ANIME DATA
 // ==========================================
@@ -443,12 +429,9 @@ const anime = [
     episode: 1120,
     rating: 91,
     progress: 65,
-
     description:
       "The journey of Monkey D. Luffy and his crew as they search for the legendary One Piece.",
-
     episodes: "1120+ Episodes",
-
     genres: ["Action", "Adventure"],
   },
 
@@ -457,12 +440,9 @@ const anime = [
     episode: 48,
     rating: 88,
     progress: 40,
-
     description:
       "A world where cursed energy and supernatural battles shape the lives of powerful sorcerers.",
-
     episodes: "48 Episodes",
-
     genres: ["Action", "Fantasy"],
   },
 
@@ -471,12 +451,9 @@ const anime = [
     episode: 87,
     rating: 90,
     progress: 82,
-
     description:
       "Humanity fights for survival against mysterious giants beyond the walls.",
-
     episodes: "87 Episodes",
-
     genres: ["Action", "Drama"],
   },
 ];
@@ -494,25 +471,25 @@ fetch("https://graphql.anilist.co", {
 
   body: JSON.stringify({
     query: `
-            query {
-                Page(perPage: 10) {
-                    media(type: ANIME, sort: POPULARITY_DESC) {
-                        id
-                        title {
-                            romaji
-                        }
-                        coverImage {
-                            large
-                        }
-                        bannerImage
-                        description
-                        episodes
-                        averageScore
-                        genres
-                    }
-                }
+      query {
+        Page(perPage: 10) {
+          media(type: ANIME, sort: POPULARITY_DESC) {
+            id
+            title {
+              romaji
             }
-        `,
+            coverImage {
+              large
+            }
+            bannerImage
+            description
+            episodes
+            averageScore
+            genres
+          }
+        }
+      }
+    `,
   }),
 })
   .then((response) => {
@@ -524,22 +501,18 @@ fetch("https://graphql.anilist.co", {
   })
 
   .then((data) => {
-    // Check for GraphQL errors.
     if (data.errors) {
       throw new Error(data.errors[0].message);
     }
 
-    // Get the list of popular anime.
     const featuredAnimeList = data.data.Page.media;
 
     if (featuredAnimeList.length === 0) {
       throw new Error("No featured anime found.");
     }
 
-    // Render Today's Pick using the same AniList results.
     renderTodaysPick(featuredAnimeList);
 
-    // Open Today's Pick in the existing Explore panel.
     document
       .getElementById("today-pick-explore")
       .addEventListener("click", () => {
@@ -592,32 +565,19 @@ fetch("https://graphql.anilist.co", {
         exploreOverlay.classList.add("active");
       });
 
-    // ==========================================
-    // SELECT A RANDOM ANIME
-    // ==========================================
-
+    // Select a random anime.
     const randomIndex = Math.floor(Math.random() * featuredAnimeList.length);
 
     const featuredData = featuredAnimeList[randomIndex];
 
-    // ==========================================
-    // UPDATE FEATURED ANIME DATA
-    // ==========================================
-
+    // Update Featured anime data.
     anime[0] = {
       id: featuredData.id,
       title: featuredData.title.romaji,
-
-      // Portrait image for Explore and Watchlist.
       image: featuredData.coverImage.large,
-
-      // Landscape image for Featured homepage.
       bannerImage: featuredData.bannerImage || featuredData.coverImage.large,
-
       episode: 0,
-
       rating: featuredData.averageScore,
-
       progress: 0,
 
       description: featuredData.description
@@ -631,10 +591,7 @@ fetch("https://graphql.anilist.co", {
       genres: featuredData.genres,
     };
 
-    // ==========================================
-    // UPDATE FEATURED HOMEPAGE CONTENT
-    // ==========================================
-
+    // Update Featured homepage content.
     featuredTitle.textContent = anime[0].title;
 
     featuredDescription.textContent = anime[0].description;
@@ -642,16 +599,13 @@ fetch("https://graphql.anilist.co", {
     featuredImage.src = anime[0].bannerImage;
     featuredImage.alt = anime[0].title;
 
-    // Update rating.
     document.getElementById("featured-rating").textContent = anime[0].rating
       ? `⭐ ${(anime[0].rating / 10).toFixed(1)}`
       : "⭐ N/A";
 
-    // Update episodes.
     document.getElementById("featured-episodes").textContent =
       anime[0].episodes;
 
-    // Update genres.
     const featuredGenres = document.getElementById("featured-genres");
 
     featuredGenres.innerHTML = "";
@@ -664,20 +618,14 @@ fetch("https://graphql.anilist.co", {
       featuredGenres.appendChild(genreTag);
     });
 
-    // ==========================================
-    // SYNCHRONIZE SELECTED ANIME
-    // ==========================================
-
+    // Synchronize selected anime.
     if (selectedAnime?.id === featuredData.id) {
       selectedAnime.image = featuredData.coverImage.large;
 
       exploreImage.src = featuredData.coverImage.large;
     }
 
-    // ==========================================
-    // SYNCHRONIZE WATCHLIST POSTER
-    // ==========================================
-
+    // Synchronize Watchlist poster.
     const watchlistAnime = watchlist.find(
       (item) => item.id === featuredData.id,
     );
@@ -700,7 +648,6 @@ fetch("https://graphql.anilist.co", {
 // ==========================================
 
 // Wait for AniList to provide the featured anime.
-// Initial loading text is already present in HTML.
 
 // ==========================================
 // 9. FEATURED EXPLORE BUTTON
@@ -709,7 +656,6 @@ fetch("https://graphql.anilist.co", {
 exploreButton.addEventListener("click", () => {
   const featured = anime[0];
 
-  // Store currently selected anime.
   selectedAnime = {
     id: featured.id,
     title: featured.title,
@@ -719,13 +665,11 @@ exploreButton.addEventListener("click", () => {
     genres: featured.genres,
   };
 
-  // Update Explore panel.
   exploreTitle.textContent = featured.title;
 
   setExploreDescription(featured.description);
 
   exploreImage.src = featured.image || "";
-
   exploreImage.alt = featured.title;
 
   exploreRating.textContent = `⭐ ${
@@ -734,7 +678,6 @@ exploreButton.addEventListener("click", () => {
 
   exploreEpisodes.textContent = featured.episodes;
 
-  // Display genres.
   exploreGenres.innerHTML = "";
 
   featured.genres.forEach((genre) => {
@@ -745,7 +688,6 @@ exploreButton.addEventListener("click", () => {
     exploreGenres.appendChild(genreTag);
   });
 
-  // Check Watchlist status.
   const alreadyAdded = watchlist.some((item) => item.id === selectedAnime.id);
 
   addToWatchlistButton.textContent = alreadyAdded
@@ -754,7 +696,6 @@ exploreButton.addEventListener("click", () => {
 
   addToWatchlistButton.disabled = false;
 
-  // Open Explore panel.
   exploreOverlay.classList.add("active");
 });
 
@@ -782,18 +723,15 @@ exploreReadMore.addEventListener("click", () => {
 addToWatchlistButton.addEventListener("click", () => {
   if (!selectedAnime) return;
 
-  // Check whether the anime already exists.
   const existingIndex = watchlist.findIndex(
     (item) => item.id === selectedAnime.id,
   );
 
   if (existingIndex !== -1) {
-    // Remove anime from Watchlist.
     watchlist.splice(existingIndex, 1);
 
     addToWatchlistButton.textContent = "Add to Watchlist";
   } else {
-    // Add anime to Watchlist.
     watchlist.push({
       ...selectedAnime,
       status: "Plan to Watch",
@@ -803,19 +741,58 @@ addToWatchlistButton.addEventListener("click", () => {
     addToWatchlistButton.textContent = "Remove from Watchlist";
   }
 
-  // Save updated Watchlist.
   localStorage.setItem("hype-watchlist", JSON.stringify(watchlist));
 
-  // Refresh Watchlist UI.
   renderWatchlist();
 });
+
+// ==========================================
+// WATCHLIST STATISTICS
+// ==========================================
+
+function renderWatchlistStats() {
+  const counts = {
+    total: watchlist.length,
+    watching: 0,
+    completed: 0,
+    plan: 0,
+    dropped: 0,
+  };
+
+  watchlist.forEach((item) => {
+    switch (item.status || "Plan to Watch") {
+      case "Watching":
+        counts.watching++;
+        break;
+
+      case "Completed":
+        counts.completed++;
+        break;
+
+      case "Dropped":
+        counts.dropped++;
+        break;
+
+      case "Plan to Watch":
+      default:
+        counts.plan++;
+        break;
+    }
+  });
+
+  document.getElementById("stat-total").textContent = counts.total;
+  document.getElementById("stat-watching").textContent = counts.watching;
+  document.getElementById("stat-completed").textContent = counts.completed;
+  document.getElementById("stat-plan").textContent = counts.plan;
+  document.getElementById("stat-dropped").textContent = counts.dropped;
+}
 
 // ==========================================
 // 12. RENDER WATCHLIST
 // ==========================================
 
 function renderWatchlist() {
-  // Keep the homepage section synchronized with the Watchlist.
+  renderWatchlistStats();
   renderContinueWatching();
 
   watchlistContainer.innerHTML = "";
@@ -836,11 +813,11 @@ function renderWatchlist() {
   }
 
   emptyWatchlist.classList.remove("active");
+
   emptyWatchlist.textContent =
     "Your watchlist is empty. Explore something new!";
 
   filteredWatchlist.forEach((item) => {
-    // Ensure older saved entries have the required properties.
     item.status = item.status || "Plan to Watch";
     item.progress = Number(item.progress) || 0;
 
@@ -848,7 +825,6 @@ function renderWatchlist() {
 
     const hasEpisodeCount = Number.isFinite(totalEpisodes) && totalEpisodes > 0;
 
-    // Keep progress within the valid range when episode count is known.
     if (hasEpisodeCount) {
       item.progress = Math.min(item.progress, totalEpisodes);
     }
@@ -953,10 +929,7 @@ function renderWatchlist() {
       </div>
     `;
 
-    // ==========================================
     // UPDATE WATCH STATUS
-    // ==========================================
-
     const statusSelect = card.querySelector(".watch-status-select");
 
     statusSelect.addEventListener("change", (event) => {
@@ -964,15 +937,10 @@ function renderWatchlist() {
 
       localStorage.setItem("hype-watchlist", JSON.stringify(watchlist));
 
-      // Re-render both sections. The card may disappear if it no longer
-      // matches the currently selected filter.
       renderWatchlist();
     });
 
-    // ==========================================
     // UPDATE EPISODE PROGRESS
-    // ==========================================
-
     const updateProgress = (change) => {
       const newProgress = item.progress + change;
 
@@ -982,7 +950,6 @@ function renderWatchlist() {
 
       item.progress = newProgress;
 
-      // Automatically update status when progress reaches the final episode.
       if (hasEpisodeCount && item.progress === totalEpisodes) {
         item.status = "Completed";
       } else if (item.status === "Completed") {
@@ -1002,10 +969,7 @@ function renderWatchlist() {
       updateProgress(-1);
     });
 
-    // ==========================================
     // REMOVE ANIME FROM WATCHLIST
-    // ==========================================
-
     const removeButton = card.querySelector(".remove-watchlist");
 
     removeButton.addEventListener("click", () => {
@@ -1036,12 +1000,10 @@ function renderWatchlist() {
     watchlistContainer.appendChild(card);
   });
 
-  // Recreate Lucide icons for newly rendered cards.
   if (window.lucide) {
     lucide.createIcons();
   }
 }
-
 // ==========================================
 // WATCHLIST FILTER BUTTONS
 // ==========================================
@@ -1160,11 +1122,9 @@ renderWatchlist();
 // ==========================================
 
 const homeView = document.getElementById("home-view");
-
 const watchlistView = document.getElementById("watchlist");
 
 const homeLink = document.getElementById("home-link");
-
 const watchlistLink = document.getElementById("watchlist-link");
 
 function showView(view) {
