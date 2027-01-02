@@ -1,3 +1,4 @@
+
 console.log("HYPE JS is working");
 
 // ==========================================
@@ -218,22 +219,81 @@ localStorage.setItem("hype-watchlist", JSON.stringify(watchlist));
 let currentWatchlistFilter = "All";
 
 // ==========================================
-// 5. SMART FOR YOU RECOMMENDATIONS
+// 5. SMART FOR YOU RECOMMENDATIONS V2
 // ==========================================
 
 const RECOMMENDATION_COUNT = 10;
 const FAMILIAR_RATIO = 0.8;
+const DISMISSED_STORAGE_KEY = "hype-dismissed-recommendations";
+
+let dismissedRecommendationIds = new Set(
+  JSON.parse(localStorage.getItem(DISMISSED_STORAGE_KEY) || "[]").map(Number),
+);
+
+// Status weights shape the user's genre profile.
+// Dropped anime are intentionally not treated as positive preferences.
+const STATUS_GENRE_WEIGHTS = {
+  Watching: 3,
+  Completed: 2.5,
+  "Plan to Watch": 1,
+  Dropped: 0,
+};
 
 function getPreferredGenres() {
-  const genreCounts = {};
+  const genreWeights = {};
 
   watchlist.forEach((anime) => {
+    const weight = STATUS_GENRE_WEIGHTS[anime.status] ?? 0;
+    if (weight <= 0) return;
+
     (anime.genres || []).forEach((genre) => {
-      genreCounts[genre] = (genreCounts[genre] || 0) + 1;
+      genreWeights[genre] = (genreWeights[genre] || 0) + weight;
     });
   });
 
-  return genreCounts;
+  return genreWeights;
+}
+
+function dismissRecommendation(animeId) {
+  dismissedRecommendationIds.add(Number(animeId));
+
+  localStorage.setItem(
+    DISMISSED_STORAGE_KEY,
+    JSON.stringify([...dismissedRecommendationIds]),
+  );
+
+  buildRecommendations(recommendationAnimeList);
+}
+
+function scoreRecommendation(item, preferredGenres) {
+  const genres = item.genres || [];
+  const matchingGenres = genres.filter((genre) => preferredGenres[genre]);
+
+  const genreScore = matchingGenres.reduce(
+    (total, genre) => total + preferredGenres[genre],
+    0,
+  );
+
+  const totalPreferenceWeight = Object.values(preferredGenres).reduce(
+    (total, weight) => total + weight,
+    0,
+  );
+
+  const genreMatch = totalPreferenceWeight
+    ? genreScore / totalPreferenceWeight
+    : 0;
+
+  // AniList averageScore is a general quality signal, not a personal rating.
+  const qualityScore = (Number(item.averageScore) || 0) / 100;
+
+  return {
+    item,
+    matchingGenres,
+    genreScore,
+    matchCount: matchingGenres.length,
+    genreMatch,
+    qualityScore,
+  };
 }
 
 // ==========================================
@@ -292,7 +352,6 @@ function openAnimeExplore(item) {
 
 function createForYouCard(item, recommendationType) {
   const card = document.createElement("article");
-
   card.classList.add("content-card");
 
   const labels = {
@@ -305,28 +364,26 @@ function createForYouCard(item, recommendationType) {
 
   card.innerHTML = `
     <div class="poster">
-      <img
-        src="${item.coverImage.large}"
-        alt="${getDisplayTitle(item)}"
-      >
+      <img src="${item.coverImage.large}" alt="${getDisplayTitle(item)}">
     </div>
 
     <div class="card-info">
       <h3>${getDisplayTitle(item)}</h3>
 
-      <p class="recommendation-label">
-        ${typeLabel}
-      </p>
+      <p class="recommendation-label">${typeLabel}</p>
 
       <div class="anime-meta">
-        <span>
-          ⭐ ${item.averageScore ? (item.averageScore / 10).toFixed(1) : "N/A"}
-        </span>
-
-        <span>
-          ${item.episodes ?? "Episodes TBA"} Episodes
-        </span>
+        <span>⭐ ${item.averageScore ? (item.averageScore / 10).toFixed(1) : "N/A"}</span>
+        <span>${item.episodes ?? "Episodes TBA"} Episodes</span>
       </div>
+
+      <button
+        class="not-interested-button"
+        type="button"
+        aria-label="Not interested in ${getDisplayTitle(item)}"
+      >
+        Not interested
+      </button>
     </div>
   `;
 
@@ -334,117 +391,131 @@ function createForYouCard(item, recommendationType) {
     openAnimeExplore(item);
   });
 
+  card.querySelector(".not-interested-button").addEventListener("click", (event) => {
+    event.stopPropagation();
+    dismissRecommendation(item.id);
+  });
+
   container.appendChild(card);
 }
 
 // ==========================================
-// BUILD RECOMMENDATIONS
+// BUILD RECOMMENDATIONS V2
 // ==========================================
 
 function buildRecommendations(animeList) {
+  if (!container || !forYouStatus) return;
+
   const preferredGenres = getPreferredGenres();
 
-  const savedAnimeIds = new Set(watchlist.map((anime) => anime.id));
+  const savedAnimeIds = new Set(watchlist.map((anime) => Number(anime.id)));
 
-  const candidates = animeList.filter((item) => !savedAnimeIds.has(item.id));
+  const candidates = (animeList || []).filter((item) => {
+    const id = Number(item.id);
 
-  const scoredCandidates = candidates.map((item) => {
-    const matchingGenres = (item.genres || []).filter(
-      (genre) => preferredGenres[genre],
+    return (
+      !savedAnimeIds.has(id) &&
+      !dismissedRecommendationIds.has(id) &&
+      item.coverImage?.large
     );
-
-    const genreScore = matchingGenres.reduce(
-      (total, genre) => total + preferredGenres[genre],
-      0,
-    );
-
-    return {
-      item,
-      matchingGenres,
-      genreScore,
-      matchCount: matchingGenres.length,
-      ratingScore: item.averageScore || 0,
-    };
   });
+
+  const scoredCandidates = candidates.map((item) =>
+    scoreRecommendation(item, preferredGenres),
+  );
 
   const hasPreferences = Object.keys(preferredGenres).length > 0;
 
   container.innerHTML = "";
 
-  // No watchlist preferences: show popular anime.
+  // If the user has no positive Watchlist preferences, show highly rated picks.
   if (!hasPreferences) {
     const popularPicks = [...scoredCandidates]
-      .sort((a, b) => b.ratingScore - a.ratingScore)
+      .sort(
+        (a, b) =>
+          b.qualityScore - a.qualityScore ||
+          (b.item.popularity || 0) - (a.item.popularity || 0),
+      )
       .slice(0, RECOMMENDATION_COUNT);
 
     popularPicks.forEach((candidate) => {
       createForYouCard(candidate.item, "popular");
     });
 
-    forYouStatus.textContent =
-      "Add anime to your Watchlist and HYPE will learn what you like.";
+    forYouStatus.textContent = popularPicks.length
+      ? "Add anime to your Watchlist and HYPE will learn what you like. Choose Not interested to hide a recommendation."
+      : "No recommendations left in this batch. Try again later.";
 
-    forYouStatus.style.display = popularPicks.length ? "block" : "none";
-
+    forYouStatus.style.display = "block";
     updateCarouselButtons();
-
     return;
   }
 
-  // Familiar recommendations.
-  const familiar = [...scoredCandidates].sort(
-    (a, b) =>
-      b.genreScore - a.genreScore ||
-      b.matchCount - a.matchCount ||
-      b.ratingScore - a.ratingScore,
-  );
+  // Familiar picks must have at least one preferred genre.
+  const familiar = scoredCandidates
+    .filter((candidate) => candidate.matchCount > 0)
+    .sort(
+      (a, b) =>
+        b.genreScore - a.genreScore ||
+        b.matchCount - a.matchCount ||
+        b.qualityScore - a.qualityScore,
+    );
 
-  // Exploratory recommendations.
-  const exploratory = [...scoredCandidates].sort(
-    (a, b) =>
-      a.genreScore - b.genreScore ||
-      a.matchCount - b.matchCount ||
-      b.ratingScore - a.ratingScore,
-  );
+  // Exploration picks deliberately have no overlap with the current genre profile.
+  const exploratory = scoredCandidates
+    .filter((candidate) => candidate.matchCount === 0)
+    .sort(
+      (a, b) =>
+        b.qualityScore - a.qualityScore ||
+        (b.item.popularity || 0) - (a.item.popularity || 0),
+    );
 
-  const familiarCount = Math.round(RECOMMENDATION_COUNT * FAMILIAR_RATIO);
+  const familiarTarget = Math.round(RECOMMENDATION_COUNT * FAMILIAR_RATIO);
+  const explorationTarget = RECOMMENDATION_COUNT - familiarTarget;
 
-  const explorationCount = RECOMMENDATION_COUNT - familiarCount;
-
-  const selectedFamiliar = familiar.slice(
-    0,
-    Math.min(familiarCount, candidates.length),
-  );
-
+  const selectedFamiliar = familiar.slice(0, familiarTarget);
   const selectedIds = new Set(
-    selectedFamiliar.map((candidate) => candidate.item.id),
+    selectedFamiliar.map((candidate) => Number(candidate.item.id)),
   );
 
   const selectedExploratory = exploratory
-    .filter((candidate) => !selectedIds.has(candidate.item.id))
-    .slice(0, explorationCount);
+    .filter((candidate) => !selectedIds.has(Number(candidate.item.id)))
+    .slice(0, explorationTarget);
+
+  // If the API batch doesn't contain enough zero-overlap titles, fill remaining
+  // slots with the next best familiar titles instead of showing fewer cards.
+  const remainingSlots =
+    RECOMMENDATION_COUNT -
+    selectedFamiliar.length -
+    selectedExploratory.length;
+
+  const extraFamiliar = familiar
+    .filter((candidate) => !selectedIds.has(Number(candidate.item.id)))
+    .slice(0, Math.max(0, remainingSlots));
 
   const finalRecommendations = [
     ...selectedFamiliar.map((candidate) => ({
       ...candidate,
       type: "familiar",
     })),
-
     ...selectedExploratory.map((candidate) => ({
       ...candidate,
       type: "explore",
     })),
+    ...extraFamiliar.map((candidate) => ({
+      ...candidate,
+      type: "familiar",
+    })),
   ];
 
+  // Interleave familiar and exploration cards to make the mix visible.
   const familiarPicks = finalRecommendations.filter(
     (candidate) => candidate.type === "familiar",
   );
-
   const explorationPicks = finalRecommendations.filter(
     (candidate) => candidate.type === "explore",
   );
 
-  // Interleave the two categories.
   let familiarIndex = 0;
   let explorationIndex = 0;
 
@@ -461,17 +532,20 @@ function buildRecommendations(animeList) {
     }
   }
 
-  forYouStatus.style.display = finalRecommendations.length ? "none" : "block";
-
   if (finalRecommendations.length === 0) {
-    forYouStatus.textContent = "No new recommendations found. Try again later.";
+    forYouStatus.textContent =
+      "No new recommendations found. Add more anime or clear some dismissed picks.";
+    forYouStatus.style.display = "block";
+  } else {
+    forYouStatus.style.display = "none";
   }
 
   updateCarouselButtons();
 
-  console.log("HYPE Recommendation Breakdown:", {
+  console.log("HYPE Recommendation V2 Breakdown:", {
     familiar: familiarPicks.length,
     exploration: explorationPicks.length,
+    dismissed: dismissedRecommendationIds.size,
     total: finalRecommendations.length,
   });
 }
@@ -495,6 +569,7 @@ const recommendationQuery = `
         description
         episodes
         averageScore
+        popularity
         genres
       }
     }
@@ -904,6 +979,7 @@ addToWatchlistButton.addEventListener("click", () => {
   localStorage.setItem("hype-watchlist", JSON.stringify(watchlist));
 
   renderWatchlist();
+  if (recommendationAnimeList.length > 0) buildRecommendations(recommendationAnimeList);
 });
 
 // ==========================================
@@ -1133,6 +1209,9 @@ function renderWatchlist() {
       localStorage.setItem("hype-watchlist", JSON.stringify(watchlist));
 
       renderWatchlist();
+      if (recommendationAnimeList.length > 0) {
+        buildRecommendations(recommendationAnimeList);
+      }
     });
 
     // ==========================================
@@ -1159,6 +1238,9 @@ function renderWatchlist() {
       localStorage.setItem("hype-watchlist", JSON.stringify(watchlist));
 
       renderWatchlist();
+      if (recommendationAnimeList.length > 0) {
+        buildRecommendations(recommendationAnimeList);
+      }
     };
 
     card.querySelector(".increase-episode").addEventListener("click", () => {
@@ -1187,6 +1269,9 @@ function renderWatchlist() {
       localStorage.setItem("hype-watchlist", JSON.stringify(watchlist));
 
       renderWatchlist();
+      if (recommendationAnimeList.length > 0) {
+        buildRecommendations(recommendationAnimeList);
+      }
 
       watchlistToast.classList.add("active");
 
@@ -1310,6 +1395,9 @@ undoButton.addEventListener("click", () => {
   localStorage.setItem("hype-watchlist", JSON.stringify(watchlist));
 
   renderWatchlist();
+  if (recommendationAnimeList.length > 0) {
+    buildRecommendations(recommendationAnimeList);
+  }
 
   watchlistToast.classList.remove("active");
 
